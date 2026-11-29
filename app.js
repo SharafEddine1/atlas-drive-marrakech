@@ -1,5 +1,5 @@
 /* Agency information stays empty until verified details are supplied. */
-const agency = { whatsapp: '', phone: '', address: '' 
+const agency = { whatsapp: '212706016411', phone: '', address: '' };
 const fleet = [
   { id:'sandero', name:'Dacia Sandero', price:250, type:'اقتصادية', fuel:'بنزين', seats:5, gear:'مانيويل' },
   { id:'clio', name:'Renault Clio', price:320, type:'مدمجة', fuel:'ديزل', seats:5, gear:'أوتوماتيك' },
@@ -17,14 +17,14 @@ const paths = {
  check:'<path d="m5 12 4 4L19 6"/>',
  shield:'<path d="M12 22s7-3 7-9V5l-7-3-7 3v8c0 6 7 9 7 9Z"/><path d="m9 12 2 2 4-4"/>',
  phone:'<path d="M7 3H4c-1 9 8 18 16 17v-4l-5-2-2 2c-3-1-5-3-6-6l2-2Z"/>'
-
+};
 const icon = name => `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">${paths[name]}</svg>`;
 document.querySelectorAll('[data-icon]').forEach(el => el.innerHTML = icon(el.dataset.icon));
 const main = document.querySelector('main');
 const menu = document.querySelector('.menu');
 const nav = document.querySelector('nav');
 const languagePicker = document.querySelector("#language");
-const locales = { ar: "ar-MA", fr: "fr-FR", en: "en-GB" 
+const locales = { ar: "ar-MA", fr: "fr-FR", en: "en-GB" };
 const languageStorageKey = "atlas-drive-language";
 let language = "ar";
 try {
@@ -58,7 +58,7 @@ languagePicker.onchange = () => {
   try { localStorage.setItem(languageStorageKey, language); } catch {}
   applyLanguage();
   render();
-
+};
 menu.onclick = () => menu.setAttribute('aria-expanded', nav.classList.toggle('open'));
 function localDate(offset = 0) {
   const date = new Date();
@@ -70,9 +70,9 @@ function nextDay(value) {
   date.setUTCDate(date.getUTCDate() + 1);
   return date.toISOString().slice(0,10);
 }
-const trip = { city:'مراكش', pickup:localDate(), dropoff:localDate(1), searched:false 
+const trip = { city:'مراكش', pickup:localDate(), dropoff:localDate(1), searched:false };
 const locations = ['مراكش','مطار مراكش المنارة'];
-const filter = { type:'', price:'', max:'' 
+const filter = { type:'', price:'', max:'' };
 const dates = () => `<label class="field"><span>${icon('date')} ${t("تاريخ الاستلام")}</span><input required type="date" name="pickup" min="${localDate()}" value="${trip.pickup}"></label>
 <label class="field"><span>${icon('date')} ${t("تاريخ الإرجاع")}</span><input required type="date" name="dropoff" min="${nextDay(trip.pickup)}" value="${trip.dropoff}"></label>`;
 const search = () => `<form class="search" id="search"><label class="field"><span>${icon('pin')} ${t("مدينة أو مكان الاستلام")}</span><select name="city">${locations.map(city => `<option value="${city}" ${trip.city === city ? 'selected' : ''}>${t(city)}</option>`).join('')}</select></label>${dates()}<button class="button">${icon('search')} ${t("قلب على سيارة")}</button></form>`;
@@ -133,7 +133,7 @@ function resultLabel(count) {
     ar: [`${count} سيارات فالعرض`, `${city} · من ${pickup} حتى ${dropoff}`],
     en: [`${count} ${count === 1 ? "car" : "cars"} listed`, `${city} · ${pickup} to ${dropoff}`],
     fr: [`${count} ${count > 1 ? "voitures affichées" : "voiture affichée"}`, `${city} · du ${pickup} au ${dropoff}`]
-  
+  };
   return trip.searched ? copy[language].join(" · ") : copy[language][0];
 }
 function whatsappMessage(car) {
@@ -144,7 +144,7 @@ function whatsappMessage(car) {
     ar: `سلام، بغيت نسول على ${car.name}. مكان الاستلام: ${city}. تاريخ الاستلام: ${pickup}. تاريخ الإرجاع: ${dropoff}. واش متوفرة وشحال الثمن النهائي؟`,
     en: `Hi, I’m interested in the ${car.name}. Pick-up location: ${city}. Pick-up date: ${pickup}. Return date: ${dropoff}. Is it available, and what’s the final price?`,
     fr: `Bonjour, je suis intéressé par la ${car.name}. Lieu de départ : ${city}. Date de départ : ${pickup}. Date de retour : ${dropoff}. Est-elle disponible et quel est le prix final ?`
-  
+  };
   return messages[language];
 }
 
@@ -171,7 +171,7 @@ function openWhatsApp(id) {
     } catch {
       dialog.querySelector('textarea').select();
     }
-  
+  };
   dialog.addEventListener('close', () => dialog.remove());
   document.body.append(dialog);
   dialog.showModal();
@@ -179,7 +179,7 @@ function openWhatsApp(id) {
 function render() {
   const [route, id] = (location.hash.slice(1) || 'home').split('/');
   const car = fleet.find(item => item.id === id);
-  const pages = { home, cars, terms, contact 
+  const pages = { home, cars, terms, contact };
   const current = route === 'car' && car ? 'cars' : Object.hasOwn(pages, route) ? route : 'home';
   nav.querySelectorAll('a').forEach(link => {
     if (link.hash === '#' + current) link.setAttribute('aria-current','page');
@@ -190,9 +190,9 @@ function render() {
   main.innerHTML = route === 'car' && car ? detail(car) : pages[current]();
   if (route === 'cars') {
     updateFleet();
-    document.querySelector('#max').onchange = event => { filter.max = event.target.value; updateFleet(); 
-    document.querySelector('#type').onchange = event => { filter.type = event.target.value; updateFleet(); 
-    document.querySelector('#price').onchange = event => { filter.price = event.target.value; updateFleet(); 
+    document.querySelector('#max').onchange = event => { filter.max = event.target.value; updateFleet(); };
+    document.querySelector('#type').onchange = event => { filter.type = event.target.value; updateFleet(); };
+    document.querySelector('#price').onchange = event => { filter.price = event.target.value; updateFleet(); };
   }
   const form = main.querySelector('form');
   if (form) {
@@ -201,7 +201,7 @@ function render() {
       if (!pickup.value) return;
       dropoff.min = nextDay(pickup.value);
       if (dropoff.value < dropoff.min) dropoff.value = dropoff.min;
-    
+    };
     form.onsubmit = event => {
       event.preventDefault();
       saveDates(form);
@@ -213,7 +213,7 @@ function render() {
       trip.searched = true;
       if (location.hash === '#cars') updateFleet();
       else location.hash = 'cars';
-    
+    };
   }
 }
 main.addEventListener('click', event => {
@@ -253,7 +253,7 @@ render();
     ar: ['الثمن التقديري', 'أيام', 'الوكالة كتأكد التوفر والثمن النهائي.', 'مبلغ الضمان', 'التأمين', 'الكيلومترات والتوصيل', 'خاص التأكيد مع الوكالة', 'تأمين أساسي فالثمن التجريبي. التغطية ومبلغ التحمل خاصهم التأكيد.', 'نقطة اللقاء فمطار المنارة ومصاريف التوصيل كتأكدهم الوكالة.', 'رقم الرحلة (اختياري)', 'رقم الرحلة'],
     fr: ['Total estimé', 'jours', 'L’agence confirme la disponibilité et le prix final.', 'Caution', 'Assurance', 'Kilométrage et livraison', 'À confirmer auprès de l’agence', 'Assurance de base incluse dans le tarif indicatif. Couverture et franchise à confirmer.', 'L’agence confirme le point de rendez-vous à Marrakech-Ménara et les frais de livraison.', 'Numéro de vol (facultatif)', 'Numéro de vol'],
     en: ['Estimated total', 'days', 'The agency confirms availability and the final price.', 'Security deposit', 'Insurance', 'Mileage and delivery', 'Confirm with the agency', 'Basic insurance is included in the sample rate. Confirm coverage and excess.', 'The agency confirms the Marrakech Menara Airport meeting point and any delivery fee.', 'Flight number (optional)', 'Flight number']
-  
+  };
   let flightNumber = '';
   const rentalDays = (pickup, dropoff) => (Date.parse(dropoff) - Date.parse(pickup)) / 86400000;
   function estimate(car, pickup, dropoff) {
@@ -290,7 +290,7 @@ render();
     const flight = trip.city === locations[1] && flightNumber ? `\n${quoteCopy[language][10]}: ${flightNumber}` : '';
     const total = estimate(car, trip.pickup, trip.dropoff);
     return `${originalMessage(car)}\n${total}${flight}`;
-  
+  };
 
   function addAirportFields(form) {
     const copy = quoteCopy[language];
@@ -321,7 +321,7 @@ render();
     const update = () => {
       const {pickup, dropoff} = form.elements;
       total.textContent = estimate(car, pickup.value, dropoff.value);
-    
+    };
     form.addEventListener('input', update);
     form.addEventListener('change', update);
     update();
@@ -339,11 +339,11 @@ render();
       line.textContent = estimate(car, trip.pickup, trip.dropoff);
       item.querySelector('.card-actions').before(line);
     }
-  
+  };
 
   render = function () {
     originalRender();
     addTripDetails();
-  
+  };
   render();
 }
