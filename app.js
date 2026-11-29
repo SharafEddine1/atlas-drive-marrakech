@@ -246,3 +246,104 @@ main.addEventListener('click', event => {
 window.addEventListener('hashchange', () => { render(); window.scrollTo(0,0); });
 applyLanguage();
 render();
+
+/* A quote is indicative until the agency confirms availability and terms. */
+{
+  const quoteCopy = {
+    ar: ['الثمن التقديري', 'أيام', 'الوكالة كتأكد التوفر والثمن النهائي.', 'مبلغ الضمان', 'التأمين', 'الكيلومترات والتوصيل', 'خاص التأكيد مع الوكالة', 'تأمين أساسي فالثمن التجريبي. التغطية ومبلغ التحمل خاصهم التأكيد.', 'نقطة اللقاء فمطار المنارة ومصاريف التوصيل كتأكدهم الوكالة.', 'رقم الرحلة (اختياري)', 'رقم الرحلة'],
+    fr: ['Total estimé', 'jours', 'L’agence confirme la disponibilité et le prix final.', 'Caution', 'Assurance', 'Kilométrage et livraison', 'À confirmer auprès de l’agence', 'Assurance de base incluse dans le tarif indicatif. Couverture et franchise à confirmer.', 'L’agence confirme le point de rendez-vous à Marrakech-Ménara et les frais de livraison.', 'Numéro de vol (facultatif)', 'Numéro de vol'],
+    en: ['Estimated total', 'days', 'The agency confirms availability and the final price.', 'Security deposit', 'Insurance', 'Mileage and delivery', 'Confirm with the agency', 'Basic insurance is included in the sample rate. Confirm coverage and excess.', 'The agency confirms the Marrakech Menara Airport meeting point and any delivery fee.', 'Flight number (optional)', 'Flight number']
+  };
+  let flightNumber = '';
+  const rentalDays = (pickup, dropoff) => (Date.parse(dropoff) - Date.parse(pickup)) / 86400000;
+  function estimate(car, pickup, dropoff) {
+    const count = rentalDays(pickup, dropoff);
+    if (!Number.isSafeInteger(count) || count < 1) return '';
+    const [title, plural] = quoteCopy[language];
+    const days = count === 1 ? {ar:'نهار',fr:'jour',en:'day'}[language] : plural;
+    const format = new Intl.NumberFormat(locales[language]);
+    return `${title} · ${format.format(car.price * count)} ${t("د.م.")} (${count} ${days})`;
+  }
+  const originalDetail = detail;
+  const originalMessage = whatsappMessage;
+  const originalRender = render;
+  const originalResultLabel = resultLabel;
+
+  detail = car => originalDetail(car).replace(
+    '<form id="request"><div class="dates">',
+    `<div class="surface" style="background:var(--paper)">
+      <p><strong>${quoteCopy[language][3]}</strong> · ${quoteCopy[language][6]}</p>
+      <p><strong>${quoteCopy[language][4]}</strong> · ${quoteCopy[language][7]}</p>
+      <p><strong>${quoteCopy[language][5]}</strong> · ${quoteCopy[language][6]}</p>
+    </div><form id="request"><div class="dates">`
+  ).replace(
+    '<button class="button wa" data-whatsapp=',
+    `<p id="detail-estimate" class="included" aria-live="polite"></p>
+    <p class="muted">${quoteCopy[language][2]}</p>
+    <button class="button wa" data-whatsapp=`
+  );
+
+  resultLabel = count => originalResultLabel(count) +
+    (trip.searched ? ` · ${quoteCopy[language][2]}` : '');
+
+  whatsappMessage = car => {
+    const flight = trip.city === locations[1] && flightNumber ? `\n${quoteCopy[language][10]}: ${flightNumber}` : '';
+    const total = estimate(car, trip.pickup, trip.dropoff);
+    return `${originalMessage(car)}\n${total}${flight}`;
+  };
+
+  function addAirportFields(form) {
+    const copy = quoteCopy[language];
+    const label = document.createElement('label');
+    label.className = 'field';
+    label.style.gridColumn = '1 / -1';
+    label.innerHTML = `<span>${copy[9]}</span><input name="flight" dir="ltr" maxlength="16" placeholder="AT 402"><small class="muted">${copy[8]}</small>`;
+    form.append(label);
+    const input = form.elements.flight;
+    input.value = flightNumber;
+    input.addEventListener('input', () => {
+      flightNumber = input.value.trim().replace(/[^a-z0-9 -]/gi, '').toUpperCase();
+    });
+    function showAirportFields() {
+      label.style.display = (form.elements.city?.value ?? trip.city) === locations[1] ? '' : 'none';
+    }
+    form.elements.city?.addEventListener('change', showAirportFields);
+    showAirportFields();
+  }
+
+  function addTripDetails() {
+    const form = main.querySelector('#search, #request');
+    if (!form) return;
+    addAirportFields(form);
+    const total = form.querySelector('#detail-estimate');
+    if (!total) return;
+    const car = fleet.find(item => item.id === form.querySelector('[data-whatsapp]').dataset.whatsapp);
+    const update = () => {
+      const {pickup, dropoff} = form.elements;
+      total.textContent = estimate(car, pickup.value, dropoff.value);
+    };
+    form.addEventListener('input', update);
+    form.addEventListener('change', update);
+    update();
+  }
+
+  const originalUpdateFleet = updateFleet;
+  updateFleet = function () {
+    originalUpdateFleet();
+    if (!trip.searched) return;
+    for (const item of main.querySelectorAll('#fleet .card')) {
+      const id = item.querySelector('[data-whatsapp]').dataset.whatsapp;
+      const car = fleet.find(entry => entry.id === id);
+      const line = document.createElement('p');
+      line.className = 'included';
+      line.textContent = estimate(car, trip.pickup, trip.dropoff);
+      item.querySelector('.card-actions').before(line);
+    }
+  };
+
+  render = function () {
+    originalRender();
+    addTripDetails();
+  };
+  render();
+}
