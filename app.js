@@ -5,6 +5,28 @@ const fleet = [
   { id:'clio', name:'Renault Clio', price:320, type:'مدمجة', fuel:'ديزل', seats:5, gear:'أوتوماتيك' },
   { id:'duster', name:'Dacia Duster', price:450, type:'SUV', fuel:'ديزل', seats:5, gear:'مانيويل' }
 ];
+
+const additionalFleet = [
+  { id:'peugeot-208', name:'Peugeot 208', type:'مدمجة', photo:'https://upload.wikimedia.org/wikipedia/commons/thumb/6/67/Peugeot_208_II.jpg/960px-Peugeot_208_II.jpg', file:'Peugeot_208_II.jpg', author:'Cédric Fan de Peugeot' },
+  { id:'t-roc', name:'Volkswagen T-Roc', type:'SUV', photo:'https://upload.wikimedia.org/wikipedia/commons/thumb/d/da/2018_Volkswagen_T-Roc_Front_(1).jpg/960px-2018_Volkswagen_T-Roc_Front_(1).jpg', file:'2018_Volkswagen_T-Roc_Front_(1).jpg', author:'Vauxford' },
+  { id:'tiguan', name:'Volkswagen Tiguan', type:'SUV', photo:'https://upload.wikimedia.org/wikipedia/commons/thumb/7/75/Tiguan-frontansicht.jpg/960px-Tiguan-frontansicht.jpg', file:'Tiguan-frontansicht.jpg', author:'DanielPrzygoda' },
+  { id:'mercedes-221d', name:'Mercedes-Benz 221d', type:'', provisional:true }
+].map(car => ({ ...car, price:null }));
+fleet.push(...additionalFleet);
+const newFleetCopy = () => ({
+  ar:['الثمن عند الطلب','المواصفات وشروط الكراء عند الوكالة','الموديل الدقيق خاصو التأكيد','صورة توضيحية','الصورة من بعد تأكيد الموديل'],
+  fr:['Prix sur demande','Caractéristiques et conditions à confirmer auprès de l’agence','Modèle exact à confirmer','Photo illustrative','Photo après confirmation du modèle'],
+  en:['Price on request','Confirm specifications and rental terms with the agency','Exact model to be confirmed','Illustrative photo','Photo pending model confirmation']
+})[language];
+function extraCarPhoto(car) {
+  if (!car.photo) return '<div class="surface muted" style="min-height:145px;display:grid;place-items:center">'+newFleetCopy()[4]+'</div>';
+  return '<img src="'+car.photo+'" alt="'+car.name+'" loading="lazy" width="960" height="550" style="width:100%;height:auto;aspect-ratio:1.75;object-fit:cover">';
+}
+function photoCredit(car) {
+  if (!car.file) return '';
+  return '<p class="muted">'+newFleetCopy()[3]+' · <a href="https://commons.wikimedia.org/wiki/File:'+encodeURIComponent(car.file)+'" target="_blank" rel="noopener noreferrer">'+car.author+'</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a></p>';
+}
+
 const paths = {
  wheel:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/><path d="m4 9 6 2m10-2-6 2m-2 3v7"/>',
  menu:'<path d="M4 6h16M4 12h16M4 18h16"/>',
@@ -76,11 +98,11 @@ const filter = { type:'', price:'', max:'' };
 const dates = () => `<label class="field"><span>${icon('date')} ${t("تاريخ الاستلام")}</span><input required type="date" name="pickup" min="${localDate()}" value="${trip.pickup}"></label>
 <label class="field"><span>${icon('date')} ${t("تاريخ الإرجاع")}</span><input required type="date" name="dropoff" min="${nextDay(trip.pickup)}" value="${trip.dropoff}"></label>`;
 const search = () => `<form class="search" id="search"><label class="field"><span>${icon('pin')} ${t("مدينة أو مكان الاستلام")}</span><select name="city">${locations.map(city => `<option value="${city}" ${trip.city === city ? 'selected' : ''}>${t(city)}</option>`).join('')}</select></label>${dates()}<button class="button">${icon('search')} ${t("قلب على سيارة")}</button></form>`;
-const price = car => `<span class="price"><b>${car.price}</b> ${t("د.م.")} <small>${t("/ اليوم")}</small></span>`;
-const specs = car => `<div class="specs"><span>${icon('fuel')} ${t(car.fuel)}</span><span>${icon('users')} ${car.seats} ${t("مقاعد")}</span><span>${icon('wheel')} ${t(car.gear)}</span></div>`;
+const price = car => car.price === null ? `<span class="price">${newFleetCopy()[0]}</span>` : `<span class="price"><b>${car.price}</b> ${t("د.م.")} <small>${t("/ اليوم")}</small></span>`;
+const specs = car => car.price === null ? `<p class="specs">${newFleetCopy()[car.provisional ? 2 : 1]}</p>` : `<div class="specs"><span>${icon('fuel')} ${t(car.fuel)}</span><span>${icon('users')} ${car.seats} ${t("مقاعد")}</span><span>${icon('wheel')} ${t(car.gear)}</span></div>`;
 const whatsButton = id => `<button class="button wa" type="button" data-whatsapp="${id}">${icon('chat')} ${t("سول عليها فواتساب")}</button>`;
 const photo = (car, angle = 0) => `assets/${car.id}-${angle}.jpg`;
-const card = car => `<article class="card"><a class="car-photo" href="#car/${car.id}" aria-label="${t("تفاصيل")} ${car.name}"><img src="${photo(car)}" alt="${car.name}" width="500" height="300"><span class="tag">${t(car.type)}</span></a><div class="card-body"><div class="car-head"><h3 dir="ltr">${car.name}</h3>${price(car)}</div>${specs(car)}<p class="included">${icon('check')} ${t("التأمين الأساسي داخل فالثمن التجريبي")}</p><div class="card-actions">${whatsButton(car.id)}<a class="outline" href="#car/${car.id}">${t("التفاصيل")}</a></div></div></article>`;
+const card = car => `<article class="card"><a class="car-photo" href="#car/${car.id}" aria-label="${t("تفاصيل")} ${car.name}">${car.price === null ? extraCarPhoto(car) : `<img src="${photo(car)}" alt="${car.name}" width="500" height="300">`}${car.type ? `<span class="tag">${t(car.type)}</span>` : ''}</a><div class="card-body"><div class="car-head"><h3 dir="ltr">${car.name}</h3>${price(car)}</div>${specs(car)}${car.price === null ? photoCredit(car) : `<p class="included">${icon('check')} ${t("التأمين الأساسي داخل فالثمن التجريبي")}</p>`}<div class="card-actions">${whatsButton(car.id)}<a class="outline" href="#car/${car.id}">${t("التفاصيل")}</a></div></div></article>`;
 function home() {
   return `<section class="hero"><div class="wrap hero-copy"><span class="eyebrow">${icon('pin')} ${t("مراكش، المغرب")}</span><h1>${t("كرّي طوموبيلك")}<br><span>${t("بسهولة فمراكش")}</span></h1><p>${t("اختار السيارة اللي تناسب رحلتك وسول على التوفر فواتساب.")}</p></div></section>
   <div class="wrap search-wrap">${search()}</div>
@@ -93,20 +115,20 @@ function home() {
 }
 function cars() {
   return `<section class="wrap page"><span class="eyebrow">${t("الأسطول التجريبي")}</span><h1>${t("السيارات")}</h1><p class="intro">${t("الأثمنة توضيحية. التوفر والثمن النهائي كيتأكدو مع الوكالة.")}</p>${search()}
-  <div class="filter"><label class="field"><span>${t("نوع السيارة")}</span><select id="type"><option value="">${t("جميع الأنواع")}</option>${fleet.map(car => `<option value="${car.type}" ${car.type === filter.type ? 'selected' : ''}>${t(car.type)}</option>`).join('')}</select></label>
+  <div class="filter"><label class="field"><span>${t("نوع السيارة")}</span><select id="type"><option value="">${t("جميع الأنواع")}</option>${[...new Set(fleet.map(car => car.type).filter(Boolean))].map(type => `<option value="${type}" ${type === filter.type ? 'selected' : ''}>${t(type)}</option>`).join('')}</select></label>
   <label class="field"><span>${t("ترتيب حسب الثمن")}</span><select id="price"><option value="">${t("الترتيب العادي")}</option><option value="asc" ${filter.price === 'asc' ? 'selected' : ''}>${t("من الأرخص للأغلى")}</option><option value="desc" ${filter.price === 'desc' ? 'selected' : ''}>${t("من الأغلى للأرخص")}</option></select></label><label class="field"><span>${t("أقصى ثمن فاليوم")}</span><select id="max"><option value="">${t("بلا حد")}</option>${[300,400,500].map(max => `<option value="${max}" ${String(max) === filter.max ? 'selected' : ''}>${max} ${t("د.م.")}</option>`).join('')}</select></label></div>
   <p id="results" class="results" aria-live="polite"></p><div class="grid" id="fleet"></div></section>`;
 }
 function updateFleet() {
-  const cars = fleet.filter(car => (!filter.type || car.type === filter.type) && (!filter.max || car.price <= Number(filter.max)));
-  if (filter.price) cars.sort((a,b) => filter.price === 'asc' ? a.price-b.price : b.price-a.price);
+  const cars = fleet.filter(car => (!filter.type || car.type === filter.type) && (!filter.max || (car.price !== null && car.price <= Number(filter.max))));
+  if (filter.price) cars.sort((a,b) => a.price === null || b.price === null ? Number(a.price === null) - Number(b.price === null) : filter.price === 'asc' ? a.price-b.price : b.price-a.price);
   document.querySelector('#results').textContent = resultLabel(cars.length);
   document.querySelector('#fleet').innerHTML = cars.map(card).join('') || `<p class="surface empty">${t("ما كاينة حتى سيارة بهاد التصفية.")}</p>`;
 }
 function detail(car) {
   return `<section class="wrap page"><a class="back" href="#cars">${t("رجع للسيارات")}</a><div class="detail-layout">
-  <div class="gallery"><img id="gallery-main" src="${photo(car)}" alt="${car.name} — ${t("الواجهة")}"><div class="thumbs">${['الواجهة','الخلف','الجانب'].map((angle, i) => `<button type="button" data-photo="${photo(car,i)}" data-alt="${car.name} — ${t(angle)}" aria-label="${t(angle)}" aria-pressed="${i===0}"><img src="${photo(car,i)}" alt=""></button>`).join('')}</div></div>
-  <div class="surface detail-panel"><span class="eyebrow">${t(car.type)} · ${t("عرض تجريبي")}</span><h1><bdi>${car.name}</bdi></h1>${price(car)}${specs(car)}<p class="included">${icon('check')} ${t("التأمين الأساسي داخل فالثمن التجريبي")}</p><p class="muted">${t("تأكّد مع الوكالة من التوفر، مبلغ الضمان وشروط التأمين قبل الطلب.")}</p><a class="back" href="#terms">${t("شوف الشروط والوثائق")}</a>
+  <div class="gallery">${car.price === null ? extraCarPhoto(car) : `<img id="gallery-main" src="${photo(car)}" alt="${car.name} — ${t("الواجهة")}"><div class="thumbs">${['الواجهة','الخلف','الجانب'].map((angle, i) => `<button type="button" data-photo="${photo(car,i)}" data-alt="${car.name} — ${t(angle)}" aria-label="${t(angle)}" aria-pressed="${i===0}"><img src="${photo(car,i)}" alt=""></button>`).join('')}</div>`}</div>
+  <div class="surface detail-panel"><span class="eyebrow">${t(car.type)} · ${t("عرض تجريبي")}</span><h1><bdi>${car.name}</bdi></h1>${price(car)}${specs(car)}${car.price === null ? photoCredit(car) : `<p class="included">${icon('check')} ${t("التأمين الأساسي داخل فالثمن التجريبي")}</p>`}<p class="muted">${t("تأكّد مع الوكالة من التوفر، مبلغ الضمان وشروط التأمين قبل الطلب.")}</p><a class="back" href="#terms">${t("شوف الشروط والوثائق")}</a>
   <form id="request"><div class="dates">${dates()}</div><p class="muted">${t("مكان الاستلام المختار:")} ${t(trip.city)}</p><button class="button wa" data-whatsapp="${car.id}">${icon('chat')} ${t("سول عليها فواتساب")}</button></form></div></div></section>`;
 }
 const faq = [
@@ -258,7 +280,7 @@ render();
   const rentalDays = (pickup, dropoff) => (Date.parse(dropoff) - Date.parse(pickup)) / 86400000;
   function estimate(car, pickup, dropoff) {
     const count = rentalDays(pickup, dropoff);
-    if (!Number.isSafeInteger(count) || count < 1) return '';
+    if (car.price === null || !Number.isSafeInteger(count) || count < 1) return '';
     const [title, plural] = quoteCopy[language];
     const days = count === 1 ? {ar:'نهار',fr:'jour',en:'day'}[language] : plural;
     const format = new Intl.NumberFormat(locales[language]);
@@ -273,7 +295,7 @@ render();
     '<form id="request"><div class="dates">',
     `<div class="surface" style="background:var(--paper)">
       <p><strong>${quoteCopy[language][3]}</strong> · ${quoteCopy[language][6]}</p>
-      <p><strong>${quoteCopy[language][4]}</strong> · ${quoteCopy[language][7]}</p>
+      <p><strong>${quoteCopy[language][4]}</strong> · ${quoteCopy[language][car.price === null ? 6 : 7]}</p>
       <p><strong>${quoteCopy[language][5]}</strong> · ${quoteCopy[language][6]}</p>
     </div><form id="request"><div class="dates">`
   ).replace(
@@ -289,7 +311,7 @@ render();
   whatsappMessage = car => {
     const flight = trip.city === locations[1] && flightNumber ? `\n${quoteCopy[language][10]}: ${flightNumber}` : '';
     const total = estimate(car, trip.pickup, trip.dropoff);
-    return `${originalMessage(car)}\n${total}${flight}`;
+    return `${originalMessage(car)}${total ? `\n${total}` : ''}${flight}`;
   };
 
   function addAirportFields(form) {
@@ -337,6 +359,7 @@ render();
       const line = document.createElement('p');
       line.className = 'included';
       line.textContent = estimate(car, trip.pickup, trip.dropoff);
+      if (!line.textContent) continue;
       item.querySelector('.card-actions').before(line);
     }
   };
