@@ -10,7 +10,6 @@ const additionalFleet = [
   { id:'peugeot-208', name:'Peugeot 208', type:'مدمجة', studio:true },
   { id:'t-roc', name:'Volkswagen T-Roc', type:'SUV', studio:true },
   { id:'tiguan', name:'Volkswagen Tiguan', type:'SUV', studio:true },
-  { id:'mercedes-221d', name:'Mercedes-Benz 221d', type:'', provisional:true }
 ].map(car => ({ ...car, price:null }));
 fleet.push(...additionalFleet);
 const newFleetCopy = () => ({
