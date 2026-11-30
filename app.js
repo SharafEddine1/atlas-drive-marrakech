@@ -349,127 +349,44 @@ render();
 }
 
 
-/* Interactive, stylized Clio preview. All geometry is drawn locally. */
+
+/* Licensed third-party Renault Clio viewer. */
 function addClioPreview() {
-  if (location.hash !== '#car/clio' || main.querySelector('#clio-preview')) return;
+  if (location.hash !== '#car/clio') return;
   const gallery = main.querySelector('.gallery');
   if (!gallery) return;
-  const labels = {
-    ar: ['شوف رونو كليو بـ 3D', 'جرّ السيارة أو استعمل الأسهم باش تدوّرها. نموذج توضيحي.', 'دوّر لليسار', 'دوّر لليمين'],
-    fr: ['Voir la Renault Clio en 3D', 'Glissez ou utilisez les flèches pour tourner. Modèle illustratif.', 'Tourner à gauche', 'Tourner à droite'],
-    en: ['View the Renault Clio in 3D', 'Drag or use the arrow keys to rotate. Illustrative model.', 'Rotate left', 'Rotate right']
+  const [title, description, link] = {
+    ar: ['شوف Renault Clio 2024 بـ 3D', 'دوّر السيارة باش تشوفها من الجهات كاملة. اللون والتجهيزات ديال سيارة الكراء يقدرو يختلفو.', 'حلّ الموديل فـ Sketchfab'],
+    fr: ['Voir la Renault Clio 2024 en 3D', 'Faites pivoter la voiture. La couleur et les équipements du véhicule de location peuvent varier.', 'Ouvrir sur Sketchfab'],
+    en: ['View the 2024 Renault Clio in 3D', 'Rotate the car to explore it. Rental vehicle colour and equipment may vary.', 'Open on Sketchfab']
   }[language];
+  const modelId = '8fbb3a6f3dcc409585cb6d7153b473fb';
+  const modelPage = `https://sketchfab.com/3d-models/2024-renault-clio-${modelId}`;
   const preview = document.createElement('details');
   preview.id = 'clio-preview';
   preview.className = 'surface';
   preview.style.marginTop = '16px';
-  preview.innerHTML = `<summary>${labels[0]}</summary><p id="clio-preview-help" class="muted">${labels[1]}</p>
-    <canvas width="640" height="340" tabindex="0" aria-label="${labels[0]}" aria-describedby="clio-preview-help" style="display:block;width:100%;height:auto;touch-action:pan-y;cursor:grab;background:#f3eee7;border-radius:10px;margin:12px 0"></canvas>
-    <div dir="ltr"><button type="button" class="outline" aria-label="${labels[2]}">↶</button> <button type="button" class="outline" aria-label="${labels[3]}">↷</button></div>`;
+  preview.innerHTML = `<summary>${title}</summary><p class="muted">${description}</p><div class="clio-viewer"></div>
+    <p><a class="back" href="${modelPage}" target="_blank" rel="noopener noreferrer">${link}</a></p>
+    <p class="muted" dir="ltr">2024 Renault Clio · <a href="${modelPage}" target="_blank" rel="noopener noreferrer">tonielpro520</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY</a></p>`;
   gallery.append(preview);
-  const canvas = preview.querySelector('canvas');
-  const ctx = canvas.getContext('2d');
-  if (!ctx) { preview.remove(); return; }
-
-  const faces = [];
-  const add = (points, color) => faces.push({points, color});
-  function shell(profile, palette) {
-    const sections = profile.map(([x, bottom, top, width, roof]) => [
-      [x, bottom, -width], [x, bottom, width], [x, top, roof], [x, top, -roof]
-    ]);
-    sections.slice(1).forEach((section, i) => {
-      const prior = sections[i];
-      for (let edge = 0; edge < 4; edge++) {
-        const next = (edge + 1) % 4;
-        add([prior[edge], prior[next], section[next], section[edge]], palette[edge]);
-      }
-    });
-    add(sections[0], palette[4] || palette[1]);
-    add(sections.at(-1), palette[5] || palette[1]);
-  }
-  shell([[-2.1,.36,.65,.76,.80],[-1.85,.27,.86,.88,.87],[-.95,.27,.98,.88,.84],[1.15,.27,.94,.88,.84],[2,.34,.74,.81,.77],[2.13,.42,.59,.70,.74]],
-    ['#172632','#3b617c','#719bbc','#345674','#25384b','#233747']);
-  shell([[-.99,.89,.96,.78,.76],[-.52,.91,1.40,.77,.62],[.69,.90,1.43,.78,.62],[1.23,.86,1.14,.79,.70],[1.42,.85,.88,.78,.77]],
-    ['#29465f','#244457','#476f90','#29495b','#314e62','#1e3342']);
-  for (const side of [-1, 1]) {
-    for (const x of [-1.32, 1.31]) {
-      const rings = [.72,.92].map(z => Array.from({length:20}, (_, i) => {
-        const a = i * Math.PI / 10;
-        return [x + .38*Math.cos(a), .37 + .38*Math.sin(a), z*side];
-      }));
-      rings[0].forEach((point, i) => {
-        const n = (i + 1) % 20;
-        add([point,rings[0][n],rings[1][n],rings[1][i]], i % 2 ? '#1c2429' : '#263037');
-      });
-      add(rings[1], '#172127');
-      add(rings[1].map(([px,y,z]) => [x+(px-x)*.66, .37+(y-.37)*.66, z+.01*side]), '#a4b2bb');
-      add(rings[1].map(([px,y,z]) => [x+(px-x)*.28, .37+(y-.37)*.28, z+.015*side]), '#3b4b57');
-    }
-    add([[-2.14,.55,.39*side],[-2.14,.59,.69*side],[-2.14,.64,.73*side],[-2.14,.63,.45*side]], '#effaff');
-    add([[2.14,.52,.46*side],[2.14,.57,.71*side],[2.14,.63,.7*side],[2.14,.6,.48*side]], '#d8555e');
-    add([[.17,.91,.835*side],[.28,.91,.835*side],[.30,1.42,.624*side],[.20,1.42,.624*side]], '#162831');
-  }
-
-  let angle = -.7;
-  function draw() {
-    const cos = Math.cos(angle), sin = Math.sin(angle);
-    function project([x,y,z]) {
-      const depth = x*sin + z*cos;
-      return [320 + 117*(x*cos-z*sin), 238 - 117*(y*.92-depth*.38), depth*.92+y*.38];
-    }
-    ctx.clearRect(0,0,640,340);
-    ctx.fillStyle = '#d9d0c7';
-    ctx.beginPath();
-    ctx.ellipse(320,243,231,44,0,0,2*Math.PI);
-    ctx.fill();
-    const projected = faces.map(({points,color}) => {
-      const vertices = points.map(project);
-      return { vertices, color, depth:vertices.reduce((sum,p) => sum+p[2],0)/vertices.length };
-    }).sort((a,b) => a.depth-b.depth);
-    for (const {vertices,color} of projected) {
-      ctx.beginPath();
-      vertices.forEach(([x,y],i) => i ? ctx.lineTo(x,y) : ctx.moveTo(x,y));
-      ctx.closePath();
-      ctx.fillStyle = color;
-      ctx.fill();
-      ctx.strokeStyle = color;
-      ctx.stroke();
-    }
-  }
-
-  function rotate(delta) { angle += delta; draw(); }
-  let pointer;
-  canvas.addEventListener('pointerdown', event => {
-    if (pointer) return;
-    pointer = {id:event.pointerId, x:event.clientX};
-    canvas.setPointerCapture(event.pointerId);
-    canvas.style.cursor = 'grabbing';
+  preview.addEventListener('toggle', () => {
+    if (!preview.open || preview.querySelector('iframe')) return;
+    const viewer = document.createElement('iframe');
+    viewer.title = title;
+    viewer.src = `https://sketchfab.com/models/${modelId}/embed?autostart=1`;
+    viewer.allowFullscreen = true;
+    viewer.style.cssText = 'display:block;width:100%;aspect-ratio:16/10;min-height:240px;border:0;border-radius:10px;margin:12px 0;background:#222';
+    preview.querySelector('.clio-viewer').append(viewer);
   });
-  canvas.addEventListener('pointermove', event => {
-    if (pointer?.id !== event.pointerId) return;
-    rotate((event.clientX-pointer.x)*.014);
-    pointer.x = event.clientX;
-  });
-  canvas.addEventListener('lostpointercapture', () => {
-    pointer = null;
-    canvas.style.cursor = 'grab';
-  });
-  canvas.addEventListener('keydown', event => {
-    if (!['ArrowLeft','ArrowRight'].includes(event.key)) return;
-    event.preventDefault();
-    rotate(event.key === 'ArrowLeft' ? -.24 : .24);
-  });
-  const [left,right] = preview.querySelectorAll('button');
-  left.onclick = () => rotate(-.24);
-  right.onclick = () => rotate(.24);
-  preview.addEventListener('toggle', () => { if (preview.open) draw(); });
 }
 const renderWithQuotes = render;
 render = function () {
   const wasOpen = main.querySelector('#clio-preview')?.open;
   renderWithQuotes();
   addClioPreview();
-  if (wasOpen && main.querySelector('#clio-preview')) main.querySelector('#clio-preview').open = true;
+  const preview = main.querySelector('#clio-preview');
+  if (wasOpen && preview) preview.open = true;
 };
 addClioPreview();
 
